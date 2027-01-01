@@ -172,6 +172,19 @@ describe('adapter', function () {
     }
   });
 
+  context('given JSON with an unclosed string', function () {
+    specify('should report error for the missing quote', async function () {
+      const parseResult = await adapter.parse('"abc', { sourceMap: true });
+
+      assert.strictEqual(toValue(parseResult.result), 'abc');
+      assert.deepEqual(
+        parseResult.errors.map((error) => [toValue(error), error.startOffset]),
+        [['(Missing ")', 4]],
+      );
+      assert.lengthOf(parseResult.warnings, 0);
+    });
+  });
+
   context('given deeply nested JSON', function () {
     specify('should report error when nested too deep to transform', async function () {
       for (const source of [

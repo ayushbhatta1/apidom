@@ -233,9 +233,17 @@ const createTransformers = (transformerMap: TransformerMap): TransformerMap => (
   string(cursor: TreeCursor, ctx: TransformContext): StringElement {
     const info = getCursorInfo(cursor);
     let element: StringElement;
+    let { text } = info;
+
+    if (info.hasError) {
+      // report missing nodes, like the closing quote of an unclosed string
+      const unclosed = cursor.currentNode.lastChild?.isMissing;
+      transformChildren(cursor, transformerMap, ctx);
+      if (unclosed) text += '"';
+    }
 
     try {
-      element = new StringElement(JSON.parse(info.text));
+      element = new StringElement(JSON.parse(text));
     } catch (error: unknown) {
       element = new StringElement(info.text);
       if (error instanceof Error) {
